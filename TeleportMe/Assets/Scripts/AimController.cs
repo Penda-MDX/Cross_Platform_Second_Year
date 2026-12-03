@@ -12,6 +12,10 @@ public class AimController : MonoBehaviour
     [SerializeField] private GameObject BallPrefab;
     [SerializeField] private float forceNumber = 10f;
 
+    public bool canTeleport = false;
+    public Vector3 LandingOffset;
+    private GameObject currentBall;
+    private Rigidbody currentBallRigidBody;
 
     private float TimeOut;
     private void Awake()
@@ -25,12 +29,13 @@ public class AimController : MonoBehaviour
         {
             ReticuleCollider.SetActive(false);
         }
-        if (Mouse.current.rightButton.wasPressedThisFrame)
+        if (Mouse.current.rightButton.wasPressedThisFrame && currentBall==null)
         {
-            GameObject currentBall = Instantiate(BallPrefab, ShotPointObject.transform.position, ShotPointObject.transform.rotation);
-            Rigidbody rb = currentBall.GetComponent<Rigidbody>();
-            rb.AddForce(currentBall.transform.forward * forceNumber,ForceMode.Impulse);
+            currentBall = Instantiate(BallPrefab, ShotPointObject.transform.position, ShotPointObject.transform.rotation);
+            currentBallRigidBody = currentBall.GetComponent<Rigidbody>();
+            currentBallRigidBody.AddForce(currentBall.transform.forward * forceNumber,ForceMode.Impulse);
         }
+        TeleportToBall();
     }
 
     public void BopActivate(Vector3 pointer)
@@ -56,6 +61,24 @@ public class AimController : MonoBehaviour
         Debug.Log("Point: " + mouseFromScreen);
         BopActivate(mouseFromScreen);
 
+    }
+
+    private void TeleportToBall()
+    {
+
+        if (currentBall == null)
+            return;
+
+        if (Keyboard.current.fKey.wasPressedThisFrame)
+        {
+            if(Mathf.Abs(currentBallRigidBody.linearVelocity.x)<0.5 &&
+                Mathf.Abs(currentBallRigidBody.linearVelocity.y) < 0.5 &&
+                Mathf.Abs(currentBallRigidBody.linearVelocity.z) < 0.5)
+            {
+                transform.position = currentBall.transform.position + LandingOffset;
+                Destroy(currentBall);
+            }
+        }
     }
 
     void OnEnable()
